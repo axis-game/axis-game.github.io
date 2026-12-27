@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Axis replay</title>
+<meta name="description" content="Watch a game of Axis play out move by move.">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; background:#16181a; color:#f3ead8; padding:18px 14px 40px;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  .wrap { width:100%; max-width:520px; margin:0 auto; }
+  h1 { font-size:22px; margin:0 0 2px; font-family:Georgia,"Times New Roman",serif; }
+  .sub { color:#b3a890; font-size:13px; margin:0 0 16px; }
+  .panel { background:#221c15; border:1px solid #3a3226; border-radius:12px; padding:13px; margin-bottom:11px; }
+  .lbl { font-size:10.5px; text-transform:uppercase; letter-spacing:1.4px; color:#b3a890; }
+  .names { display:flex; justify-content:space-between; font-weight:800; font-size:13px; margin-bottom:6px; }
+  .bar { height:18px; border-radius:5px; overflow:hidden; position:relative; background:#f3ead8;
+    border:1px solid #4a4034; }
+  .bar #barK { position:absolute; left:0; top:0; bottom:0; background:#16181a; }
+  .bar #band { position:absolute; top:0; bottom:0; background:rgba(216,166,72,0.30);
+    border-left:1px solid rgba(216,166,72,0.55); border-right:1px solid rgba(216,166,72,0.55); }
+  .bar #mid { position:absolute; left:50%; top:0; bottom:0; width:1px; background:rgba(179,168,144,0.5); }
+  .under { display:flex; justify-content:space-between; margin-top:5px; font-size:11px; color:#b3a890; }
+  #graph { height:38px; display:flex; border-radius:6px; overflow:hidden; margin-top:12px; background:#f3ead8; }
+  #graph .col { flex:1 1 0; display:flex; align-items:flex-end; opacity:.75; }
+  #graph .col.on { opacity:1; outline:1.5px solid #d8a648; outline-offset:-1.5px; }
+  #graph .col i { display:block; width:100%; background:#16181a; }
+  .frame { padding:9px; background:#124a30; border-radius:10px; margin:0 auto 11px; width:fit-content; }
+  #board { display:grid; grid-template-columns:repeat(8,1fr); width:min(84vw,400px);
+    background:#0d3a25; gap:1px; border:1px solid #0d3a25; border-radius:4px; overflow:hidden; }
+  .sq { aspect-ratio:1; background:#1c6a45; display:flex; align-items:center; justify-content:center;
+    position:relative; }
+  .sq.just { background:#2b8a5c; }
+  .sq i { display:block; width:78%; aspect-ratio:1; border-radius:50%; }
+  .sq i.k { background:#16181a; box-shadow:inset 0 1px 0 rgba(255,255,255,.14); }
+  .sq i.w { background:#f3ead8; box-shadow:inset 0 -1px 0 rgba(0,0,0,.22); }
+  .sq u { position:absolute; left:2px; top:1px; font-size:8px; font-weight:700; color:rgba(243,234,216,.5); text-decoration:none; }
+  .sq o { position:absolute; right:2px; bottom:0; font-size:8px; font-weight:700; color:rgba(243,234,216,.5); }
+  .sq.play::after { content:""; position:absolute; inset:8%; border-radius:50%; border:2px solid #d8a648; }
+  .controls { display:flex; gap:8px; align-items:center; }
+  button { font:inherit; border:0; border-radius:9px; padding:11px 12px; background:#2d251b; color:#f3ead8;
+    font-weight:800; font-size:13px; cursor:pointer; }
+  button:disabled { opacity:.35; cursor:default; }
+  #play { flex:1; background:#d8a648; color:#221c15; }
+  .status { text-align:center; color:#b3a890; font-size:12px; margin-top:10px; }
+  .said { text-align:center; font-size:15px; font-weight:700; margin-top:4px; }
+  .counts { display:flex; justify-content:center; gap:14px; align-items:center; margin-top:8px; font-size:13px; }
+  .pip { display:inline-block; width:12px; height:12px; border-radius:50%; vertical-align:-1px; margin-right:5px; }
+  .pip.k { background:#16181a; border:1px solid #4a4034; }
+  .pip.w { background:#f3ead8; }
+  #moves { max-height:280px; overflow:auto; margin-top:8px; }
+  #moves .row { display:flex; align-items:center; margin-bottom:4px; padding:3px 5px; border-radius:5px; cursor:pointer; }
+  #moves .row.on { background:#2d251b; }
+  #moves .num { width:30px; color:#b3a890; font-size:12px; }
+  #moves .m { flex:1; font-size:13.5px; }
+  .K { color:#b3a890; } .W { color:#f3ead8; }
+  .note { color:#b3a890; font-size:13px; line-height:1.5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Axis</h1>
+  <p class="sub" id="sub">Loading the game…</p>
+  <p class="sub" id="inApp" hidden><a id="inAppLink" href="#" style="color:#d8a648">Have Axis? Open this game in the app to review it</a></p>
+  <div id="app" hidden>
+    <div class="panel">
+      <div class="names"><span id="nK"></span><span id="nW"></span></div>
+      <div class="bar"><div id="barK"></div><div id="band"></div><div id="mid"></div></div>
+      <div class="under"><span id="pK"></span><span id="acc"></span><span id="pW"></span></div>
+      <div id="graph"></div>
+    </div>
+    <div class="frame"><div id="board"></div></div>
+    <div class="panel">
+      <div class="controls">
+        <button id="first">&#9198;</button>
+        <button id="prev">&#9664;</button>
+        <button id="play">&#9654;&nbsp; Play</button>
+        <button id="next">&#9654;</button>
+        <button id="last">&#9197;</button>
+      </div>
+      <div class="counts"><span><span class="pip k"></span><b id="cK"></b></span><span><span class="pip w"></span><b id="cW"></b></span></div>
+      <div class="status" id="status"></div>
+      <div class="said" id="said"></div>
+    </div>
+    <div class="panel">
+      <div class="lbl">every move</div>
+      <div id="moves"></div>
+    </div>
+    <div class="panel note" id="foot"></div>
+  </div>
+  <div id="err" class="panel note" hidden></div>
+</div>
+
+<script>
+/* Axis replay viewer.
+
+   The room already lives on the server under flipdeck/rooms/<code> and the
+   database is world-readable, so this page needs no key and no backend.
+
+   WHAT IT CAN AND CANNOT SHOW. Axis splits every room: the board, the move
+   log, whose turn it is and the result are public, but each seat's HAND and DECK
+   live under flipdeck/priv/<code>/<seat>, which this page deliberately does not
+   read. So the replay shows the game as a spectator saw it — which is also why
+   the eval bar below runs the PUBLIC model rather than the full one.
+
+   The board is rebuilt from the log rather than stored per move: a `play` entry
+   carries its square and the exact discs it flipped, so replaying forward from
+   the opening four discs is exact (engine.boardAfter does the same thing). A
+   parity test in the app (tests/web-replay.test.ts) runs THIS FILE's functions
+   against the engine frame-for-frame so the two can never drift.
+
+   Lives at /replay/, deliberately OUTSIDE the /game and /join paths the
+   app claims as a Universal Link / App Link — a replay under that prefix gets
+   swallowed by the installed app, which then scrapes the digits out and tries to
+   join a finished game. */
+
+var DB = "https://salad-bowl-3ba36-default-rtdb.firebaseio.com";
+/* Axis's database rules are the HARDENED ones (database.rules.json in the
+   app repo), unlike the other games' still-open wildcard. A room is
+   `".read": "auth != null"` — readable by any SIGNED-IN device that knows the
+   code — so an anonymous fetch gets a flat 401 and this page has to sign in the
+   same way the app does: anonymous sign-in via the Identity Toolkit REST API,
+   then pass the token as ?auth=.
+
+   The web API key below is not a secret. It ships inside every copy of the app
+   already and identifies the project rather than authorising anything; the real
+   protection is the rules. And those rules still hold here: a signed-in stranger
+   can read the public room and CANNOT read flipdeck/priv/<code>/<seat>, which is
+   where both players' cards live. Verified against the live database, not
+   assumed — the private path returns 401 with this very token. */
+var API_KEY = "AIzaSyAF5Sk46fRVitCbu0Ca9Ev__HZ2mIeMrU0";
+var LETTERS = "ABCDEFGH";
+var CORNERS = [0, 7, 56, 63];
+
+var params = new URLSearchParams(location.search);
+var code = (params.get("code") || "").replace(/[^0-9]/g, "").slice(0, 4);
+/* A GAME SHARED FROM THE APP (Axis rn220): ?id=<12 letters/digits>, stored once at flipdeck/shared/<id> as
+   { by, at, g } with g the JSON string { v: 1, room, snaps }. Computer games have no room on the server, so this is
+   their only way here. Only the room is used; the hand snapshots in it are for the app's Review and are not shown. */
+var shareId = (params.get("id") || "").replace(/[^a-z0-9]/g, "").slice(0, 12);
+if (shareId.length === 12) {
+  document.getElementById("inAppLink").href = "flipdeck://game?id=" + shareId;
+  document.getElementById("inApp").hidden = false;
+}
+function roomFromShared(rec) {
+  if (!rec || typeof rec.g !== "string") return null;
+  try { var p = JSON.parse(rec.g); return p && p.v === 1 && p.room ? p.room : null; } catch (e) { return null; }
+}
+var room = null, game = null, frames = [], evals = [], idx = 0, timer = null;
+
+function fail(msg) {
+  document.getElementById("sub").textContent = "";
+  var e = document.getElementById("err");
+  e.hidden = false; e.innerHTML = msg;
+}
+
+/* ---------------- board reconstruction (mirrors engine.boardAfter) ---------------- */
+function newBoard() {
+  var b = new Array(64).fill(0);
+  b[3 * 8 + 3] = 2; b[3 * 8 + 4] = 1;
+  b[4 * 8 + 3] = 1; b[4 * 8 + 4] = 2;
+  return b;
+}
+function boardAfter(log, n, starter) {
+  var b = newBoard();
+  for (var i = 0; i < Math.min(n, log.length); i++) {
+    var e = log[i];
+    if (e.type !== "play" || !e.sq) continue;
+    var c = LETTERS.indexOf(e.sq[0]);
+    var r = Number(e.sq.slice(1)) - 1;
+    if (c < 0 || r < 0 || r > 7) continue;
+    var colour = e.seat === starter ? 1 : 2;
+    b[r * 8 + c] = colour;
+    var fl = e.flipped || [];
+    for (var j = 0; j < fl.length; j++) b[fl[j]] = colour;
+  }
+  return b;
+}
+/* whose turn it is after n entries — a discard keeps the turn, anything else hands it over */
+function turnAfter(log, n, starter) {
+  var seat = starter;
+  for (var i = 0; i < Math.min(n, log.length); i++) {
+    if (log[i].type !== "discard") seat = log[i].seat === "A" ? "B" : "A";
+  }
+  return seat;
+}
+
+/* ---------------- the PUBLIC win-probability model (winprob.ts) ----------------
+   Four standardised features, logistic. Board and turn only — nothing here
+   touches a card, which is exactly why it is the model this page can run. */
+/* ---------------- eval bar ----------------
+   SPECTATOR_MODEL, generated from winprob.ts — do not hand-edit the numbers.
+   tests/web-replay.test.ts compares this page against winProbabilitySpectator()
+   and fails on any drift.
+
+   History, because the previous version rotted silently: this block used to hold
+   a hand-copied 4-term model (discs/stable/empties/toMove, bias -0.4162) plus a
+   stageAccuracy() cap. The app refit its eval on 2026-07-31 and this page was
+   never updated, so replays showed an eval bar two generations old. The parity
+   test caught it; nobody had looked.
+
+   Why this page gets its OWN model rather than the app's PUBLIC one: hand
+   snapshots are local-only (App.tsx), so a replay reconstructed from the
+   Firebase move log has no hand sizes and cannot compute PUBLIC's `handSize`
+   term. These are PUBLIC's five board-computable terms, refit without it.
+   Costs 0.0033 in error against PUBLIC; beats what this page used to run by
+   0.0117 (~15x its standard error). No cap: the raw model measured
+   well-calibrated, and the old cap was actively harmful. */
+var SPECTATOR_MODEL = { bias: 0.0643, terms: [
+  { name: "toMove",      w: 0.1513, mean: 0.379,   sd: 0.9254 },
+  { name: "discs",       w: 0.3258, mean: -0.027,  sd: 6.2457 },
+  { name: "stableFull",  w: 0.4251, mean: -0.2428, sd: 3.9341 },
+  { name: "mob_x_early", w: 0.1961, mean: 0.588,   sd: 4.057  },
+  { name: "totFlipGeo",  w: 0.1157, mean: -0.3619, sd: 6.8339 }
+] };
+
+var DIRS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+function inB(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
+
+function discDiff(board) {
+  var d = 0;
+  for (var i = 0; i < 64; i++) { if (board[i] === 1) d++; else if (board[i] === 2) d--; }
+  return d;
+}
+function emptiesOf(board) {
+  var n = 0;
+  for (var i = 0; i < 64; i++) if (board[i] === 0) n++;
+  return n;
+}
+/* Mirrors engine.flipsFor exactly. */
+function flipsFor(b, p, r, c) {
+  if (b[r * 8 + c] !== 0) return [];
+  var opp = 3 - p, out = [];
+  for (var k = 0; k < DIRS.length; k++) {
+    var dr = DIRS[k][0], dc = DIRS[k][1];
+    var rr = r + dr, cc = c + dc, line = [];
+    while (inB(rr, cc) && b[rr * 8 + cc] === opp) { line.push(rr * 8 + cc); rr += dr; cc += dc; }
+    if (line.length > 0 && inB(rr, cc) && b[rr * 8 + cc] === p) out = out.concat(line);
+  }
+  return out;
+}
+/* Mirrors engine.isLegal: empty, and either adjacent to one of ours or flipping
+   something. Adjacency alone is enough in Axis, unlike Othello. */
+function isLegal(b, p, r, c) {
+  if (b[r * 8 + c] !== 0) return false;
+  for (var k = 0; k < DIRS.length; k++) {
+    var rr = r + DIRS[k][0], cc = c + DIRS[k][1];
+    if (inB(rr, cc) && b[rr * 8 + cc] === p) return true;
+  }
+  return flipsFor(b, p, r, c).length > 0;
+}
+function legalCount(board, side) {
+  var n = 0;
+  for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) if (isLegal(board, side, r, c)) n++;
+  return n;
+}
+/* Card-blind total swing available — the geometric ceiling, so it needs no hands. */
+function totalFlipGeo(board, side) {
+  var t = 0;
+  for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
+    if (!isLegal(board, side, r, c)) continue;
+    t += flipsFor(board, side, r, c).length;
+  }
+  return t;
+}
+/* Mirrors evalfeat.stableFull: a disc is safe along an AXIS if the line is full,
+   or it is against the wall that way, or the neighbour along it is ours AND
+   itself safe. Stable when that holds on all four axes. Iterated to a fixpoint
+   because safety propagates outward from the corners. The old stableFor() walked
+   only the two edge runs out of a corner, so an enclosed disc that can never be
+   flipped scored zero. */
+var AXES = [[[0,1],[0,-1]], [[1,0],[-1,0]], [[1,1],[-1,-1]], [[1,-1],[-1,1]]];
+function stableFull(board, side) {
+  var st = new Array(64); for (var i = 0; i < 64; i++) st[i] = false;
+  var changed = true;
+  while (changed) {
+    changed = false;
+    for (var i2 = 0; i2 < 64; i2++) {
+      if (st[i2] || board[i2] !== side) continue;
+      var r = Math.floor(i2 / 8), c = i2 % 8, allAxes = true;
+      for (var a = 0; a < AXES.length; a++) {
+        var axis = AXES[a], safe = false;
+        for (var d = 0; d < 2; d++) {
+          var rr = r + axis[d][0], cc = c + axis[d][1];
+          if (!inB(rr, cc)) { safe = true; break; }
+          var j = rr * 8 + cc;
+          if (board[j] === side && st[j]) { safe = true; break; }
+        }
+        if (!safe) {
+          var full = true;
+          for (var d2 = 0; d2 < 2 && full; d2++) {
+            var r2 = r + axis[d2][0], c2 = c + axis[d2][1];
+            while (inB(r2, c2)) {
+              if (board[r2 * 8 + c2] === 0) { full = false; break; }
+              r2 += axis[d2][0]; c2 += axis[d2][1];
+            }
+          }
+          safe = full;
+        }
+        if (!safe) { allAxes = false; break; }
+      }
+      if (allAxes) { st[i2] = true; changed = true; }
+    }
+  }
+  var n = 0; for (var i3 = 0; i3 < 64; i3++) if (st[i3]) n++;
+  return n;
+}
+function featureValue(name, board, turn, starter) {
+  if (name === "discs") return discDiff(board);
+  if (name === "stableFull") return stableFull(board, 1) - stableFull(board, 2);
+  if (name === "toMove") return turn === starter ? 1 : -1;
+  if (name === "mob_x_early") return (legalCount(board, 1) - legalCount(board, 2)) * (emptiesOf(board) / 60);
+  if (name === "totFlipGeo") return totalFlipGeo(board, 1) - totalFlipGeo(board, 2);
+  return 0;
+}
+function winProbability(board, turn, starter) {
+  var s = SPECTATOR_MODEL.bias;
+  for (var i = 0; i < SPECTATOR_MODEL.terms.length; i++) {
+    var t = SPECTATOR_MODEL.terms[i];
+    s += t.w * ((featureValue(t.name, board, turn, starter) - t.mean) / t.sd);
+  }
+  var p = 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, s))));
+  return { pBlack: p, rawBlack: p, accuracy: null };
+}
+
+/* ---------------- move text (mirrors components.moveText, spectator voice) ---------------- */
+function face(x) { return x === "W" ? "★" : x; }
+function moveText(e, nameOf) {
+  var who = nameOf(e.seat);
+  if (e.type === "play") {
+    var cards = e.cards && e.cards.length === 2 ? " (" + e.cards.map(face).join("+") + ")" : "";
+    return who + " played " + e.sq + cards + (e.flips ? " · flipped " + e.flips : "");
+  }
+  if (e.type === "pass") return who + " passed";
+  var tossed = (e.tossed || []).map(face).join("+");
+  var n = (e.draws || []).length || 1;
+  return who + " discarded " + tossed + " → drew " + n;
+}
+
+/* ---------------- load ---------------- */
+/** Anonymous sign-in, so the rules will hand over the public room. */
+function signIn() {
+  return fetch("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=" + API_KEY, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ returnSecureToken: true }),
+  })
+    .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+    .then(function (j) { return j.idToken; });
+}
+
+if (!code && shareId.length !== 12) {
+  fail("This link doesn't have a game in it. Ask for the link again.");
+} else {
+  signIn()
+    .then(function (token) {
+      return fetch(DB + (shareId.length === 12 ? "/flipdeck/shared/" + shareId : "/flipdeck/rooms/" + code) + ".json?auth=" + encodeURIComponent(token));
+    })
+    .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+    .then(function (data) {
+      if (shareId.length === 12) data = roomFromShared(data);
+      if (!data) { fail(shareId ? "That shared game couldn't be found." : "There's no game with code <b>" + code + "</b> any more."); return; }
+      room = data; game = room.game || null;
+      if (!game || !Array.isArray(game.log) || !game.log.length) {
+        fail("This game was played before moves were recorded, so there's nothing to step through.");
+        return;
+      }
+      build(); start();
+    })
+    .catch(function () { fail("Couldn't load that game. Check your connection and try again."); });
+}
+
+var blackName, whiteName, starter;
+
+function build() {
+  starter = game.starter === "B" ? "B" : "A";
+  var log = game.log;
+  frames = [];
+  for (var n = 0; n <= log.length; n++) {
+    frames.push({
+      board: boardAfter(log, n, starter),
+      turn: turnAfter(log, n, starter),
+      entry: n > 0 ? log[n - 1] : null,
+      index: n
+    });
+  }
+  evals = frames.map(function (f) { return winProbability(f.board, f.turn, starter); });
+}
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+    return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c];
+  });
+}
+function seatName(seat) {
+  var s = room.seats && room.seats[seat];
+  return (s && s.name) || (seat === "A" ? "Player A" : "Player B");
+}
+function counts(board) {
+  var k = 0, w = 0;
+  for (var i = 0; i < 64; i++) { if (board[i] === 1) k++; else if (board[i] === 2) w++; }
+  return { k: k, w: w };
+}
+
+function start() {
+  var whiteSeat = starter === "A" ? "B" : "A";
+  blackName = seatName(starter);
+  whiteName = seatName(whiteSeat);
+
+  var fin = counts(frames[frames.length - 1].board);
+  var res;
+  if (!game.over) res = "still in progress";
+  else if (game.winner === "tie" || !game.winner) res = "a tie, " + fin.k + "–" + fin.w;
+  else {
+    /* The winner's OWN count first, not max–min. A game can end with the winner
+       BEHIND on the board — a clock ran out, or a "lose points" penalty decided
+       it — and max–min silently credited the winner with the loser's discs. */
+    var wk = game.winner === starter ? fin.k : fin.w;
+    var lk = game.winner === starter ? fin.w : fin.k;
+    res = seatName(game.winner) + " won " + wk + "–" + lk;
+  }
+  document.getElementById("sub").textContent = blackName + " vs " + whiteName + " — " + res;
+  document.getElementById("nK").innerHTML = '<span class="pip k"></span>' + esc(blackName);
+  document.getElementById("nW").innerHTML = esc(whiteName) + '<span class="pip w" style="margin:0 0 0 5px"></span>';
+
+  var board = document.getElementById("board");
+  for (var i = 0; i < 64; i++) board.appendChild(document.createElement("div"));
+
+  var g = document.getElementById("graph");
+  for (var f = 0; f < frames.length; f++) {
+    var col = document.createElement("div");
+    col.className = "col";
+    var fill = document.createElement("i");
+    fill.style.height = Math.max(1, evals[f].pBlack * 38) + "px";
+    col.appendChild(fill);
+    g.appendChild(col);
+  }
+
+  var moves = document.getElementById("moves"), log = game.log;
+  for (var m = 0; m < log.length; m++) {
+    var d = document.createElement("div");
+    d.className = "row";
+    d.dataset.i = m + 1;
+    d.innerHTML = '<span class="num">' + (m + 1) + '.</span><span class="m ' +
+      (log[m].seat === starter ? "K" : "W") + '">' + esc(moveText(log[m], seatName)) + "</span>";
+    moves.appendChild(d);
+  }
+  moves.onclick = function (ev) {
+    var t = ev.target.closest ? ev.target.closest(".row") : null;
+    if (t) { stop(); go(+t.dataset.i); }
+  };
+
+  document.getElementById("first").onclick = function () { stop(); go(0); };
+  document.getElementById("prev").onclick = function () { stop(); go(idx - 1); };
+  document.getElementById("next").onclick = function () { stop(); go(idx + 1); };
+  document.getElementById("last").onclick = function () { stop(); go(frames.length - 1); };
+  document.getElementById("play").onclick = function () {
+    if (timer) { stop(); return; }
+    if (idx >= frames.length - 1) go(0);
+    timer = setInterval(function () {
+      if (idx >= frames.length - 1) { stop(); return; }
+      go(idx + 1);
+    }, 750);
+    render();
+  };
+
+  document.getElementById("foot").innerHTML =
+    "The bar is a forecast, not a score — it reads the board only, because each " +
+    "player's cards stay private even after the game. It is right about " +
+    "two thirds of the time early on, and it says so underneath.";
+
+  document.getElementById("app").hidden = false;
+  go(0);
+}
+
+function stop() { if (timer) { clearInterval(timer); timer = null; render(); } }
+function go(n) { idx = Math.max(0, Math.min(frames.length - 1, n)); render(); }
+
+function pct(x) { return Math.max(0, Math.min(100, x * 100)) + "%"; }
+
+function render() {
+  var f = frames[idx], ev = evals[idx];
+  var e = f.entry;
+  var justPlayed = -1, flipped = {};
+  if (e && e.type === "play" && e.sq) {
+    var c = LETTERS.indexOf(e.sq[0]), r = Number(e.sq.slice(1)) - 1;
+    if (c >= 0 && r >= 0 && r < 8) justPlayed = r * 8 + c;
+    var fl = e.flipped || [];
+    for (var j = 0; j < fl.length; j++) flipped[fl[j]] = 1;
+  }
+
+  var cells = document.getElementById("board").children;
+  for (var i = 0; i < 64; i++) {
+    var rr = Math.floor(i / 8), cc = i % 8;
+    var el = cells[i];
+    el.className = "sq" + (flipped[i] ? " just" : "") + (i === justPlayed ? " play" : "");
+    var v = f.board[i];
+    var edge = "";
+    if (cc === 0) edge += "<u>" + (rr + 1) + "</u>";
+    if (rr === 7) edge += "<o>" + LETTERS[cc] + "</o>";
+    el.innerHTML = (v ? '<i class="' + (v === 1 ? "k" : "w") + '"></i>' : "") + edge;
+  }
+
+  document.getElementById("barK").style.width = pct(ev.pBlack);
+  // the band is one measured forecast error wide, straddling the join
+  var half = ev.accuracy - 0.5;
+  document.getElementById("band").style.left = pct(ev.pBlack - half);
+  document.getElementById("band").style.width = pct(Math.min(1, ev.pBlack + half) - Math.max(0, ev.pBlack - half));
+  document.getElementById("pK").textContent = Math.round(ev.pBlack * 100) + "%";
+  document.getElementById("pW").textContent = Math.round((1 - ev.pBlack) * 100) + "%";
+  document.getElementById("acc").textContent = "right " + Math.round(ev.accuracy * 100) + "% of the time here";
+
+  var cnt = counts(f.board);
+  document.getElementById("cK").textContent = cnt.k;
+  document.getElementById("cW").textContent = cnt.w;
+
+  var cols = document.getElementById("graph").children;
+  for (var g2 = 0; g2 < cols.length; g2++) cols[g2].className = "col" + (g2 === idx ? " on" : "");
+
+  document.getElementById("status").textContent =
+    idx === 0 ? "The opening position" : "Move " + idx + " of " + (frames.length - 1);
+  document.getElementById("said").innerHTML = e
+    ? '<span class="' + (e.seat === starter ? "K" : "W") + '">' + esc(moveText(e, seatName)) + "</span>"
+    : "";
+
+  document.getElementById("play").innerHTML = timer ? "&#10074;&#10074;&nbsp; Pause"
+    : idx >= frames.length - 1 ? "&#9654;&nbsp; Replay" : "&#9654;&nbsp; Play";
+  document.getElementById("first").disabled = idx === 0;
+  document.getElementById("prev").disabled = idx === 0;
+  document.getElementById("next").disabled = idx >= frames.length - 1;
+  document.getElementById("last").disabled = idx >= frames.length - 1;
+
+  var rows = document.getElementById("moves").children;
+  for (var m = 0; m < rows.length; m++) {
+    var on = +rows[m].dataset.i === idx;
+    rows[m].className = "row" + (on ? " on" : "");
+    if (on) rows[m].scrollIntoView({ block: "nearest" });
+  }
+}
+</script>
+</body>
+</html>

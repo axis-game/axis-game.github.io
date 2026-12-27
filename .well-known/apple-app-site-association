@@ -1,0 +1,16 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "K87H4YTGDW.com.dfogel.flipdeck",
+        "paths": [
+          "/game/*",
+          "/join/*",
+          "/game",
+          "/join"
+        ]
+      }
+    ]
+  }
+}
