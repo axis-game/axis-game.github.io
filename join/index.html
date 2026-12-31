@@ -48,7 +48,7 @@
     var code = (new URLSearchParams(location.search).get("code") || "").replace(/[^0-9]/g, "").slice(0, 4);
     if (code) { document.getElementById("code").textContent = code; }
     else { document.getElementById("code").textContent = "—"; document.getElementById("codeHint").textContent = "No game code in this link."; }
-    document.getElementById("openApp").href = "flipdeck://join?code=" + code;
+    document.getElementById("openApp").href = APP_LINK + "join?code=" + code;
     if (PHONE && STORES[PHONE].live) { var b = document.getElementById(PHONE); b.href = STORES[PHONE].url; b.style.display = "block"; }
   </script>
 </body>
