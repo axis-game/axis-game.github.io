@@ -93,6 +93,7 @@
   <div id="err" class="panel note" hidden></div>
 </div>
 
+<script src="/stores.js"></script>
 <script>
 /* Axis replay viewer.
 
@@ -141,7 +142,7 @@ var code = (params.get("code") || "").replace(/[^0-9]/g, "").slice(0, 4);
    their only way here. Only the room is used; the hand snapshots in it are for the app's Review and are not shown. */
 var shareId = (params.get("id") || "").replace(/[^a-z0-9]/g, "").slice(0, 12);
 if (shareId.length === 12) {
-  document.getElementById("inAppLink").href = "flipdeck://game?id=" + shareId;
+  document.getElementById("inAppLink").href = APP_LINK + "game?id=" + shareId;
   document.getElementById("inApp").hidden = false;
 }
 function roomFromShared(rec) {
