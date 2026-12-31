@@ -19,7 +19,8 @@
       "namespace": "android_app",
       "package_name": "com.cornerpiecepuzzles.axis",
       "sha256_cert_fingerprints": [
-        "54:85:8A:28:33:1F:ED:3D:CF:B1:31:31:51:ED:DE:ED:F1:74:96:45:B3:9F:0D:C8:9C:9B:E5:CE:3C:2A:58:F8"
+        "54:85:8A:28:33:1F:ED:3D:CF:B1:31:31:51:ED:DE:ED:F1:74:96:45:B3:9F:0D:C8:9C:9B:E5:CE:3C:2A:58:F8",
+        "9D:4D:85:2D:18:63:35:F8:E4:43:22:79:86:C7:50:65:1D:D9:65:9A:B6:8C:5F:9F:A7:DF:23:3A:96:84:BD:0F"
       ]
     }
   }
