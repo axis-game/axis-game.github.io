@@ -1,18 +1,56 @@
 <!doctype html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Axis</title>
+<title>Get Axis for iPhone or Android</title>
+<meta name="description" content="Draw. Play. Flip. A strategy game for two, or against the computer.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Axis">
+<meta property="og:title" content="Get Axis for iPhone or Android">
+<meta property="og:description" content="Draw. Play. Flip. A strategy game for two, or against the computer.">
+<meta property="og:url" content="https://axis-game.github.io/">
+<meta property="og:image" content="https://axis-game.github.io/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="An Axis board part way through a game">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
 <style>
   :root { color-scheme: dark; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background:#16181a; color:#f3ead8;
-         max-width: 44rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; line-height: 1.6; }
-  h1 { font-size: 1.75rem; margin-bottom: .25rem; }
-  .sub { opacity: .7; margin-top: 0; }
-  a { color:#d8a648; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background:#121416; color:#f2f3f4; margin:0;
+         min-height:100vh; box-sizing:border-box; padding:36px 22px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+  .icon { width:112px; height:112px; border-radius:25px; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-size:46px; margin:16px 0 0; line-height:1.1; }
+  h1 span { color:#d8a648; }
+  .sub { color:#b4b9bf; font-size:18px; margin:6px 0 26px; }
+  .btns { width:100%; max-width:320px; }
+  .btn { display:block; padding:15px 16px; margin:12px 0; border-radius:12px; font-weight:700; font-size:16.5px; text-decoration:none; background:#d8a648; color:#16181a; }
+  .btn.soon { background:#24282d; color:#b4b9bf; }
+  .foot { margin-top:30px; font-size:13px; }
+  .foot a { color:#9aa0a6; margin:0 8px; }
 </style>
-<h1>Axis</h1>
-<p class="sub">Game invite and replay links live here.</p>
-<ul>
-  <li><a href="privacy.html">Privacy Policy</a></li>
-  <li><a href="terms.html">Terms of Use</a></li>
-</ul>
+</head>
+<body>
+  <img class="icon" src="/icon.png" alt="">
+  <h1>A<span>x</span>is</h1>
+  <p class="sub">Draw. Play. Flip.</p>
+  <div class="btns">
+    <a class="btn" id="ios"></a>
+    <a class="btn" id="android"></a>
+  </div>
+  <p class="foot"><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Use</a></p>
+  <script src="/stores.js"></script>
+  <script>
+    /* a phone whose store is live goes straight there; everyone else picks a button */
+    if (PHONE && STORES[PHONE].live) location.replace(STORES[PHONE].url);
+    [["ios", "Download for iPhone", "iPhone: coming soon"], ["android", "Download for Android", "Android: coming soon"]].forEach(function (b) {
+      var a = document.getElementById(b[0]), s = STORES[b[0]];
+      a.textContent = s.live ? b[1] : b[2];
+      if (s.live) a.href = s.url; else a.className = "btn soon";
+      if (PHONE && PHONE !== b[0]) a.style.display = "none";
+    });
+  </script>
+</body>
+</html>

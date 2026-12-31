@@ -4,6 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Join an Axis game</title>
+<meta name="description" content="Tap to play. Works on iPhone and Android.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Axis">
+<meta property="og:title" content="You're invited to a game of Axis">
+<meta property="og:description" content="Tap to play. Works on iPhone and Android.">
+<meta property="og:url" content="https://axis-game.github.io/join">
+<meta property="og:image" content="https://axis-game.github.io/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="An Axis board part way through a game">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
 <style>
   :root { color-scheme: light dark; }
   body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
@@ -30,17 +43,13 @@
     <a class="btn store" id="android" href="#" style="display:none">Get it on Google Play</a>
     <p class="hint">Don't have Axis yet? Install it, then reopen this link or enter the code above.</p>
   </div>
+  <script src="/stores.js"></script>
   <script>
-    // TODO(launch): fill in the real store URLs for Axis.
-    var IOS_STORE = "";      // https://apps.apple.com/app/id<APPLE_ID>
-    var ANDROID_STORE = "";  // https://play.google.com/store/apps/details?id=com.dfogel.flipdeck
     var code = (new URLSearchParams(location.search).get("code") || "").replace(/[^0-9]/g, "").slice(0, 4);
     if (code) { document.getElementById("code").textContent = code; }
     else { document.getElementById("code").textContent = "—"; document.getElementById("codeHint").textContent = "No game code in this link."; }
     document.getElementById("openApp").href = "flipdeck://join?code=" + code;
-    var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent), isAndroid = /android/i.test(navigator.userAgent);
-    if (isIOS && IOS_STORE) { var i=document.getElementById("ios"); i.href=IOS_STORE; i.style.display="block"; }
-    if (isAndroid && ANDROID_STORE) { var a=document.getElementById("android"); a.href=ANDROID_STORE; a.style.display="block"; }
+    if (PHONE && STORES[PHONE].live) { var b = document.getElementById(PHONE); b.href = STORES[PHONE].url; b.style.display = "block"; }
   </script>
 </body>
 </html>
